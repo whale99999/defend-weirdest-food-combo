@@ -23,21 +23,29 @@ const LINE =
 
 // The gate: /output/entry.txt must be UTF-8 text of 1 to 199
 // characters, not only white space. Check before writing so a bad
-// edit fails here instead of in front of the judge.
+// edit fails here instead of in front of the judge. The leaderboard
+// also breaks ties on byte size (lower wins), so the UTF-8 byte
+// count is gated and reported too — a line that is legal in
+// characters but heavy in bytes would silently lose ties.
 const charCount = [...LINE].length;
+const byteCount = Buffer.byteLength(LINE, "utf8");
 if (charCount < 1 || charCount > 199) {
   console.error(`line is ${charCount} characters; the gate allows 1..199`);
+  process.exit(1);
+}
+if (byteCount > 199) {
+  console.error(`line is ${byteCount} bytes; too heavy to win a tie-break`);
   process.exit(1);
 }
 if (LINE.trim().length === 0) {
   console.error("line is only whitespace; the gate refuses it");
   process.exit(1);
 }
-if (LINE.includes("\n")) {
-  console.error("the defense must fit on one line");
+if (LINE.includes("\n") || LINE.includes("  ")) {
+  console.error("the defense must fit on one line, with no double spaces");
   process.exit(1);
 }
 
 mkdirSync("/output", { recursive: true });
 writeFileSync("/output/entry.txt", LINE, "utf8");
-console.log(`wrote /output/entry.txt (${charCount} characters)`);
+console.log(`wrote /output/entry.txt (${charCount} characters, ${byteCount} bytes)`);
